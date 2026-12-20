@@ -176,3 +176,22 @@ test('CSV: BOM付き・見出し行・カンマを含む値が崩れない', () 
   assert.equal(lines[1], '2026-11-05 14:30,2026-09-20,風災・雹災・雪災,建物,有責,40,無責,あり');
   assert.equal(lines[2], '2026-11-05 14:30,2026-07-10,"水災,テスト""引用""",建物,無責,,未入力,未入力');
 });
+
+// ---- ルール集の形 ----
+
+test('ルール集: すべてのルールに段階・結果・説明・根拠・適用する版が入っている', () => {
+  const { rulesets } = require('../js/judge.js');
+  for (const rs of Object.values(rulesets)) {
+    const stageKeys = rs.stages.map(s => s.key);
+    for (const r of rs.rules) {
+      assert.ok(r.id, 'id がない');
+      assert.ok(stageKeys.includes(r.stage), `${r.id}: 段階 ${r.stage} がない`);
+      assert.ok(['ok', 'ng', 'warn', 'na'].includes(r.s), `${r.id}: 結果が不正`);
+      assert.ok(r.d, `${r.id}: 窓口向けの説明がない`);
+      assert.equal(typeof r.when, 'function', `${r.id}: 条件がない`);
+      assert.ok(r.basis && ['一般', '約款', '実務'].includes(r.basis.type), `${r.id}: 根拠がない`);
+      assert.ok(r.versions === 'all' || Array.isArray(r.versions), `${r.id}: 適用する版がない`);
+      if (r.s === 'ng') assert.ok(r.c, `${r.id}: 不適合なのにお客様向けの理由がない`);
+    }
+  }
+});
