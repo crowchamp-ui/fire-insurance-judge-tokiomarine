@@ -195,3 +195,37 @@ test('ルール集: すべてのルールに段階・結果・説明・根拠・
     }
   }
 });
+
+// ---- 約款の版 ----
+
+test('版の選択: 始期日の境目で正しい版を選ぶ', () => {
+  const { versions } = require('../js/judge.js');
+  assert.equal(versions.selectVersion('2026-10-01').id, '2026-10');
+  assert.equal(versions.selectVersion('2026-09-30').id, '2025-10');
+  assert.equal(versions.selectVersion('2025-10-01').id, '2025-10');
+  assert.equal(versions.selectVersion('2025-09-30').id, '2024-10');
+  assert.equal(versions.selectVersion('2024-10-01').id, '2024-10');
+  assert.equal(versions.selectVersion('2024-09-30'), null);
+  assert.equal(versions.selectVersion(''), null);
+});
+
+test('版の選択: 判定結果に選んだ版が入る', () => {
+  const { input, sub } = sampleInput('台風で屋根瓦が飛散', { pStart: '2026-10-01', accDate: '2026-10-20' });
+  const r = judge(input, sub);
+  assert.equal(r.version.id, '2026-10');
+  assert.equal(r.verdict, 'ok');
+});
+
+test('版の選択: 未対応の版では「約款の版」が要確認になり、判定も要確認になる', () => {
+  const r = runSample('台風で屋根瓦が飛散', { pStart: '2024-09-30' });
+  assert.equal(r.version, null);
+  assert.equal(r.checks[0].t, '約款の版');
+  assert.equal(r.checks[0].s, 'warn');
+  assert.equal(r.verdict, 'warn');
+});
+
+test('版の選択: 未対応の版で無責の理由があれば、無責のまま', () => {
+  const r = runSample('豪雨で床下浸水', { pStart: '2024-09-30' });
+  assert.equal(r.verdict, 'ng');
+  assert.equal(r.checks[0].s, 'warn');
+});

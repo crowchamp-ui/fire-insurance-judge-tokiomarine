@@ -8,11 +8,24 @@
   const data = isNode ? require('./app-data.js') : root.FJ.data;
   const engine = isNode ? require('./engine.js') : root.FJ.engine;
   const general = isNode ? require('./rules/general.js') : root.FJ.rules.general;
+  const versions = isNode ? require('./versions.js') : root.FJ.versions;
+  const RULESETS = {general};
 
   // input: 入力欄と同じキーを持つオブジェクト。sub: 追加質問の回答（{qWindExt:'y'} など）
-  // 戻り値: {verdict:'ok'|'ng'|'warn', checks:[{t,s,d,c,miss,basis,ruleId}], pay, calc}
+  // 戻り値: {verdict:'ok'|'ng'|'warn', checks:[{t,s,d,c,miss,basis,ruleId}], pay, calc, version}
+  //   version: 保険始期日から選んだ約款の版（未入力・未対応の版なら null）
   function judge(input, sub) {
-    return engine.run(general, input, sub, data, null);
+    const version = versions.selectVersion(input.pStart);
+    const ruleset = RULESETS[version ? version.rules : 'general'];
+    const r = engine.run(ruleset, input, sub, data, version);
+    // 始期日が入っているのに対応する版がない場合は、最初に「約款の版」を要確認にする
+    if (input.pStart && !version) {
+      r.checks.unshift({t: '約款の版', s: 'warn', ruleId: 'version-unsupported',
+        d: `保険始期日（${input.pStart}）の約款の版には未対応です。2024年10月1日以降始期の契約に対応しています。ほかの版は公式ページの約款で確認してください（${versions.LIST_URL}）。`,
+        c: 'ご契約の約款の版に基づくお支払い条件', miss: false, basis: {type: '一般', ref: '', page: null}});
+      if (r.verdict === 'ok') r.verdict = 'warn';
+    }
+    return r;
   }
 
   // お客様向けの説明文（メール・手紙の本文。挨拶・署名・金額は入れない）
@@ -42,7 +55,7 @@
     return {text:[p1,p2,p3,p4].join('\n\n'), missing:false};
   }
 
-  const api = Object.assign({}, data, {judge, explain, rulesets: {general}});
+  const api = Object.assign({}, data, {judge, explain, rulesets: RULESETS, versions});
   if (isNode) module.exports = api;
   root.FireJudge = api;
 })(typeof window !== 'undefined' ? window : globalThis);

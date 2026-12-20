@@ -87,6 +87,8 @@ ol.trace{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.ng{background:var(--ng-soft);color:var(--ng)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.na{background:var(--field);color:var(--muted)}
 .trace .t{font-weight:700;font-size:.9rem}.trace .d{font-size:.85rem;color:var(--muted);grid-column:2}
 .note{font-size:.78rem;color:var(--muted);margin:0;line-height:1.6}
+.version-note{margin:0;font-size:.82rem;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:4px;padding:6px 10px}
+.version-note.unsupported{color:var(--warn);background:var(--warn-soft)}
 /* お客様向けの説明文 */
 .explain{border-top:1px solid var(--rule);padding-top:14px;display:grid;gap:8px}
 .explain-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
@@ -217,6 +219,7 @@ table.logt{border-collapse:collapse;width:100%;font-size:.85rem;min-width:720px}
     </form>
 
     <aside class="sheet" aria-live="polite">
+      <p class="version-note" id="versionNote"></p>
       <div class="verdict">
         <div>
           <h2>判定</h2>
@@ -260,6 +263,7 @@ table.logt{border-collapse:collapse;width:100%;font-size:.85rem;min-width:720px}
 
 <script src="js/app-data.js"></script>
 <script src="js/engine.js"></script>
+<script src="js/versions.js"></script>
 <script src="js/rules/general.js"></script>
 <script src="js/judge.js"></script>
 <script>
@@ -315,6 +319,9 @@ function update(){
   readSub();
   const inp = readInput();
   const r = judge(inp, subState);
+  const vn = $('versionNote');
+  vn.textContent = r.version ? `${r.version.label}で判定` : (inp.pStart ? '対応していない版の約款です（2024年10月1日以降始期に対応）' : '保険始期日を入力すると、使う約款の版を選びます');
+  vn.classList.toggle('unsupported', !r.version);
   const st = $('stamp');
   st.textContent = LABEL[r.verdict]; st.className = 'stamp ' + r.verdict;
   if(lastVerdict && lastVerdict!==r.verdict){ void st.offsetWidth; st.classList.add('pop'); }
