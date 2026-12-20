@@ -6,7 +6,7 @@
 
 - [x] 作品フォルダと docs を作る
 - [x] 課題仮説シート・spec.md・wbs.md・CLAUDE.md・README を書く
-- [ ] Git で管理し、GitHub に公開リポジトリを作ってプッシュする
+- [x] Git で管理し、GitHub に公開リポジトリを作ってプッシュする（crowchamp-ui/fire-insurance-judge-tokiomarine）
 
 ## 1. 土台（Must）
 
