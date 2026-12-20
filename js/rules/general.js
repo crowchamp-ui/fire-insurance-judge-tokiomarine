@@ -118,7 +118,36 @@
     }})
   ];
 
-  const ruleset = {id: 'general', name: '一般的な住宅火災保険の約款', stages, rules};
+  // 前身の事故原因（このルール集の入力で使うもの）
+  const CAUSES = {
+    fire:{cov:'cFire',name:'火災'}, lightning:{cov:'cFire',name:'落雷'}, explosion:{cov:'cFire',name:'破裂・爆発'},
+    wind:{cov:'cWind',name:'風災・雹災・雪災'}, flood:{cov:'cFlood',name:'水災'}, water:{cov:'cWater',name:'水濡れ'},
+    impact:{cov:'cImpact',name:'物体の落下・飛来・衝突'}, riot:{cov:'cRiot',name:'騒擾・集団行動等'},
+    theft:{cov:'cTheft',name:'盗難'}, breakage:{cov:'cBreak',name:'破損・汚損'},
+    quake:{cov:null,name:'地震・噴火・津波'}, wear:{cov:null,name:'経年劣化'}
+  };
+
+  // 判定の材料（前身の入力の形：tBuilding, cWind, loss, deduct, sumIns など）
+  function context(input, sub, data, version) {
+    const inp = Object.assign({cFire:true}, input), S = sub || {};
+    const c = inp.cause, cause = CAUSES[c] || {cov:null, name:''};
+    const acc = data.date(inp.accDate), claim = data.date(inp.claimDate);
+    const ps = data.date(inp.pStart), pe = data.date(inp.pEnd);
+    let lim = null; if(acc){ lim = new Date(acc); lim.setFullYear(lim.getFullYear()+3); }
+    const quakeFire = (c==='fire'||c==='explosion') && S.qQuakeFire==='y';
+    return {
+      inp, S, c, cause, acc, claim, ps, pe, lim, quakeFire,
+      isQuake: c==='quake' || quakeFire,
+      objName: inp.object==='building' ? '建物' : '家財',
+      insured: inp.object==='building' ? !!inp.tBuilding : !!inp.tContents,
+      yn: id => S[id] || '',
+      loss: data.num(inp.loss), ded: data.num(inp.deduct), sum: data.num(inp.sumIns),
+      man: data.man,
+      version
+    };
+  }
+
+  const ruleset = {id: 'general', name: '一般的な住宅火災保険の約款', edition: '', stages, rules, context, CAUSES};
   if (typeof module !== 'undefined' && module.exports) module.exports = ruleset;
   ((root.FJ = root.FJ || {}).rules = root.FJ.rules || {}).general = ruleset;
 })(typeof window !== 'undefined' ? window : globalThis);
