@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>火災保険 有責無責判定</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: 査定票。左に入力票（契約→事故→損害）、右に判定欄と朱印。狭い画面では縦積み */
+:root{
+  --paper:#f5f7f8; --sheet:#ffffff; --ink:#1d2a36; --muted:#5f6d78; --rule:#d5dde2;
+  --field:#f9fbfc; --accent:#28507a; --accent-soft:#e3ecf5;
+  --ok:#2c6e49; --ok-soft:#e2f1e8; --ng:#c0392b; --ng-soft:#fbe7e4; --warn:#9a6a00; --warn-soft:#fbf1d9;
+  --stamp-ok:#28507a; --stamp-ng:#d23a24; --stamp-warn:#b07800;
+  --f-display:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic","Meiryo",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"Consolas",monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#11171d; --sheet:#18212a; --ink:#e3e9ee; --muted:#9aa8b3; --rule:#2c3944;
+  --field:#1d2731; --accent:#8cb4de; --accent-soft:#22344a;
+  --ok:#7fcf9f; --ok-soft:#1b3326; --ng:#ff8a78; --ng-soft:#3a1f1c; --warn:#e8bf5c; --warn-soft:#382d14;
+  --stamp-ok:#8cb4de; --stamp-ng:#ff6f5a; --stamp-warn:#e8bf5c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#11171d; --sheet:#18212a; --ink:#e3e9ee; --muted:#9aa8b3; --rule:#2c3944;
+  --field:#1d2731; --accent:#8cb4de; --accent-soft:#22344a;
+  --ok:#7fcf9f; --ok-soft:#1b3326; --ng:#ff8a78; --ng-soft:#3a1f1c; --warn:#e8bf5c; --warn-soft:#382d14;
+  --stamp-ok:#8cb4de; --stamp-ng:#ff6f5a; --stamp-warn:#e8bf5c; color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.7;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 48px}
+.wrap{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+header{display:grid;gap:6px}
+h1{font-family:var(--f-display);font-weight:800;font-size:clamp(1.6rem,3.2vw,2.2rem);line-height:1.3;margin:0;text-wrap:balance;letter-spacing:.04em}
+.lede{color:var(--muted);margin:0;max-width:62ch}
+.samples{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.samples span{font-size:.8rem;color:var(--muted);letter-spacing:.08em}
+.chip{font:inherit;font-size:.85rem;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.chip:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:20px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+
+.sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:6px}
+form.sheet{display:grid}
+fieldset{border:0;margin:0;padding:20px 22px;display:grid;gap:14px;border-top:1px solid var(--rule)}
+fieldset:first-child{border-top:0}
+legend{float:left;width:100%;padding:0;font-family:var(--f-display);font-weight:600;font-size:1.1rem;display:flex;gap:10px;align-items:baseline}
+legend b{font-family:var(--f-mono);font-size:.75rem;color:var(--accent);font-weight:500;letter-spacing:.1em}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px 16px}
+label.f{display:grid;gap:4px;font-size:.85rem;color:var(--muted);min-width:0}
+input[type=date],input[type=number],select{font:inherit;font-size:.95rem;color:var(--ink);background:var(--field);border:1px solid var(--rule);border-radius:4px;padding:6px 10px;width:100%;min-width:0}
+input[type=number]{font-family:var(--f-mono);text-align:right}
+.unit{display:flex;align-items:center;gap:6px}.unit span{color:var(--muted);font-size:.85rem;white-space:nowrap}
+.checks{display:flex;flex-wrap:wrap;gap:6px 18px}
+.checks label,.yn label{display:flex;align-items:center;gap:6px;font-size:.92rem;cursor:pointer}
+.checks input,.yn input{accent-color:var(--accent);width:16px;height:16px}
+.sub{font-size:.85rem;color:var(--muted);margin:0}
+.q{background:var(--accent-soft);border-radius:4px;padding:12px 14px;display:grid;gap:8px}
+.q p{margin:0;font-size:.92rem}
+.yn{display:flex;gap:18px;flex-wrap:wrap}
+.excl{display:grid;gap:6px}
+
+/* 判定欄 */
+aside.sheet{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);padding:20px 22px;display:grid;gap:16px}
+@media (max-width:900px){aside.sheet{position:static}}
+.verdict{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.verdict h2{margin:0;font-size:.8rem;color:var(--muted);letter-spacing:.12em;font-weight:500}
+.verdict .what{font-size:.95rem;margin-top:2px}
+.stamp{flex:none;width:104px;height:104px;border-radius:50%;border:4px solid currentColor;display:grid;place-items:center;
+  font-family:var(--f-display);font-weight:800;font-size:1.9rem;letter-spacing:.06em;transform:rotate(-8deg);
+  box-shadow:inset 0 0 0 3px var(--sheet),inset 0 0 0 5px currentColor}
+.stamp.ok{color:var(--stamp-ok)}.stamp.ng{color:var(--stamp-ng)}.stamp.warn{color:var(--stamp-warn);font-size:1.5rem}
+@media (prefers-reduced-motion:no-preference){.stamp.pop{animation:pop .28s ease-out}}
+@keyframes pop{from{transform:rotate(-8deg) scale(1.25);opacity:.4}to{transform:rotate(-8deg) scale(1);opacity:1}}
+.pay{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:10px 0;display:grid;gap:2px}
+.pay .k{font-size:.8rem;color:var(--muted);letter-spacing:.08em}
+.pay .v{font-family:var(--f-mono);font-size:1.6rem;font-variant-numeric:tabular-nums}
+.pay .calc{font-size:.82rem;color:var(--muted)}
+ol.trace{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.trace li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:start}
+.pill{font-size:.72rem;font-weight:700;border-radius:3px;padding:1px 7px;margin-top:3px;white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.ng{background:var(--ng-soft);color:var(--ng)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.na{background:var(--field);color:var(--muted)}
+.trace .t{font-weight:700;font-size:.9rem}.trace .d{font-size:.85rem;color:var(--muted);grid-column:2}
+.note{font-size:.78rem;color:var(--muted);margin:0;line-height:1.6}
+/* お客様向けの説明文 */
+.explain{border-top:1px solid var(--rule);padding-top:14px;display:grid;gap:8px}
+.explain-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.explain-head h2{margin:0;font-size:.8rem;color:var(--muted);letter-spacing:.12em;font-weight:500}
+.copy{font:inherit;font-size:.85rem;font-weight:700;color:var(--sheet);background:var(--accent);border:0;border-radius:4px;padding:5px 14px;cursor:pointer}
+.copy:disabled{opacity:.45;cursor:not-allowed}
+textarea#explainText{font:inherit;font-size:.88rem;line-height:1.75;color:var(--ink);background:var(--field);border:1px solid var(--rule);border-radius:4px;padding:10px 12px;width:100%;min-width:0;min-height:15em;resize:vertical}
+textarea#explainText:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.explain .hint{font-size:.78rem;color:var(--muted);margin:0;min-height:1.3em}
+.explain .hint.done{color:var(--ok);font-weight:700}
+/* 利用ログ */
+.log{padding:20px 22px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.log-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px 16px;flex-wrap:wrap}
+.log-head h2{margin:0;font-family:var(--f-display);font-weight:600;font-size:1.1rem}
+.log-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn-ghost{font:inherit;font-size:.85rem;font-weight:700;color:var(--accent);background:var(--sheet);border:1px solid var(--accent);border-radius:4px;padding:4px 12px;cursor:pointer}
+.btn-ghost:disabled{opacity:.45;cursor:not-allowed}
+.log-msg{font-size:.82rem;color:var(--ok);font-weight:700;min-height:1.3em;margin:0}
+.log-sum{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:.9rem;margin:0}
+.log-sum b{font-family:var(--f-mono);font-size:1.15rem;font-variant-numeric:tabular-nums}
+.log-sum .corr b{color:var(--ng)}
+.table-wrap{overflow-x:auto;border:1px solid var(--rule);border-radius:4px}
+table.logt{border-collapse:collapse;width:100%;font-size:.85rem;min-width:720px}
+.logt th,.logt td{padding:7px 10px;border-bottom:1px solid var(--rule);text-align:left;white-space:nowrap;vertical-align:middle}
+.logt th{font-weight:500;color:var(--muted);font-size:.78rem;letter-spacing:.06em;background:var(--field)}
+.logt td.num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.logt tr:last-child td{border-bottom:0}
+.logt select{font:inherit;font-size:.85rem;color:var(--ink);background:var(--field);border:1px solid var(--rule);border-radius:4px;padding:2px 6px}
+.logt .del{font:inherit;font-size:.8rem;color:var(--muted);background:none;border:0;text-decoration:underline;cursor:pointer;padding:2px 4px}
+.logt .del.really{color:var(--ng);font-weight:700}
+.corr-yes{color:var(--ng);font-weight:700}
+.log-empty{font-size:.88rem;color:var(--muted);margin:0;padding:14px;border:1px dashed var(--rule);border-radius:4px}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>火災保険 有責・無責 判定シート</h1>
+    <p class="lede">契約内容と事故の状況を入力すると、一般的な住宅向け火災保険の約款に沿って、保険金支払いの対象（有責）か対象外（無責）かを判定します。</p>
+    <div class="samples" id="samples"><span>事例を読み込む</span></div>
+  </header>
+
+  <div class="grid">
+    <form class="sheet" id="f" autocomplete="off">
+      <fieldset>
+        <legend><b>A</b>契約内容</legend>
+        <div class="row">
+          <label class="f">保険始期<input type="date" id="pStart"></label>
+          <label class="f">保険満期<input type="date" id="pEnd"></label>
+        </div>
+        <div>
+          <p class="sub">保険の対象</p>
+          <div class="checks">
+            <label><input type="checkbox" id="tBuilding">建物</label>
+            <label><input type="checkbox" id="tContents">家財</label>
+          </div>
+        </div>
+        <div>
+          <p class="sub">付帯している補償</p>
+          <div class="checks" id="covBox">
+            <label><input type="checkbox" id="cFire" checked disabled>火災・落雷・破裂爆発</label>
+            <label><input type="checkbox" id="cWind">風災・雹災・雪災</label>
+            <label><input type="checkbox" id="cFlood">水災</label>
+            <label><input type="checkbox" id="cWater">水濡れ</label>
+            <label><input type="checkbox" id="cImpact">物体の落下・飛来・衝突</label>
+            <label><input type="checkbox" id="cRiot">騒擾・集団行動等</label>
+            <label><input type="checkbox" id="cTheft">盗難</label>
+            <label><input type="checkbox" id="cBreak">破損・汚損</label>
+          </div>
+        </div>
+        <div class="row">
+          <label class="f">保険金額（対象物）<span class="unit"><input type="number" id="sumIns" min="0" step="1"><span>万円</span></span></label>
+          <label class="f">免責金額（自己負担額）<span class="unit"><input type="number" id="deduct" min="0" step="1"><span>万円</span></span></label>
+          <label class="f">風災の支払方式
+            <select id="windMode">
+              <option value="deduct">免責金額を差し引く</option>
+              <option value="franchise">損害額20万円以上で全額</option>
+            </select>
+          </label>
+        </div>
+        <p class="sub">地震保険はこのツールの対象外です。損害区分は保険会社の調査で認定されます。</p>
+      </fieldset>
+
+      <fieldset>
+        <legend><b>B</b>事故の内容</legend>
+        <div class="row">
+          <label class="f">事故発生日<input type="date" id="accDate"></label>
+          <label class="f">保険金請求日<input type="date" id="claimDate"></label>
+          <label class="f">損害を受けたもの
+            <select id="object">
+              <option value="building">建物</option>
+              <option value="contents">家財</option>
+            </select>
+          </label>
+        </div>
+        <label class="f">事故の原因
+          <select id="cause">
+            <option value="fire">火災</option>
+            <option value="lightning">落雷</option>
+            <option value="explosion">破裂・爆発（ガス漏れ等）</option>
+            <option value="wind">風災・雹災・雪災（台風・竜巻・大雪など）</option>
+            <option value="flood">水災（洪水・高潮・土砂崩れ）</option>
+            <option value="water">水濡れ（給排水設備の事故・上階からの漏水）</option>
+            <option value="impact">建物外部からの物体の落下・飛来・衝突</option>
+            <option value="riot">騒擾・集団行動等による暴力・破壊行為</option>
+            <option value="theft">盗難（盗難に伴う破損を含む）</option>
+            <option value="breakage">不測かつ突発的な事故（破損・汚損）</option>
+            <option value="quake">地震・噴火・津波</option>
+            <option value="wear">経年劣化・老朽化・自然の消耗</option>
+          </select>
+        </label>
+        <div id="subQ"></div>
+        <div class="excl">
+          <p class="sub">該当するものにチェック（免責事由）</p>
+          <div class="checks" style="flex-direction:column;gap:6px">
+            <label><input type="checkbox" id="exIntent">契約者・被保険者の故意、重大な過失、法令違反による損害</label>
+            <label><input type="checkbox" id="exWear">損害の主な原因が経年劣化・さび・腐食・虫食い・ネズミ食い</label>
+            <label><input type="checkbox" id="exWar">戦争・内乱・核燃料物質などによる損害</label>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><b>C</b>損害額</legend>
+        <div class="row">
+          <label class="f">損害額（修理費・再調達価額ベース）<span class="unit"><input type="number" id="loss" min="0" step="1"><span>万円</span></span></label>
+        </div>
+      </fieldset>
+    </form>
+
+    <aside class="sheet" aria-live="polite">
+      <div class="verdict">
+        <div>
+          <h2>判定</h2>
+          <div class="what" id="vText"></div>
+        </div>
+        <div class="stamp" id="stamp"></div>
+      </div>
+      <div class="pay" id="pay">
+        <span class="k">支払見込額</span>
+        <span class="v" id="payV"></span>
+        <span class="calc" id="payCalc"></span>
+      </div>
+      <ol class="trace" id="trace"></ol>
+      <section class="explain" aria-labelledby="explainTitle">
+        <div class="explain-head">
+          <h2 id="explainTitle">お客様向けの説明文</h2>
+          <button type="button" class="copy" id="copyBtn">説明文をコピー</button>
+        </div>
+        <textarea id="explainText" aria-labelledby="explainTitle"></textarea>
+        <p class="hint" id="copyHint">メール・手紙の本文に貼り付けて使えます。挨拶と署名は書き足してください。</p>
+      </section>
+      <p class="note">一般的な住宅火災保険・住宅総合保険の約款を基にした目安です。実際の支払可否と金額は、ご契約の保険証券・約款と保険会社の損害調査によって決まります。臨時費用保険金・残存物取片づけ費用などの費用保険金は計算に含みません。</p>
+    </aside>
+  </div>
+
+  <section class="sheet log" aria-labelledby="logTitle">
+    <div class="log-head">
+      <h2 id="logTitle">利用ログ</h2>
+      <div class="log-actions">
+        <button type="button" class="copy" id="recordBtn">この判定を記録</button>
+        <button type="button" class="btn-ghost" id="csvBtn">CSVで書き出す</button>
+      </div>
+    </div>
+    <p class="sub">お客様に見込みを案内したら「この判定を記録」を押します。保険会社の最終判断が出たら、一覧で選んでください。窓口の見込み（有責／無責）と最終判断が食い違った件数を「案内の訂正」として数えます。「要確認」と案内したものは数えません。</p>
+    <p class="log-msg" id="logMsg" aria-live="polite"></p>
+    <p class="log-sum" id="logSum"></p>
+    <div id="logBody"></div>
+    <p class="note">記録はこのパソコンのブラウザの中だけに保存され、外部には送信されません。氏名・住所・証券番号などは記録しません。ブラウザの閲覧データを消すと記録も消えるので、定期的にCSVで書き出してください。</p>
+  </section>
+</div>
+
+<script src="js/judge.js"></script>
+<script>
+// 画面の入力を集めて FireJudge.judge に渡し、結果を表示する
+const $ = id => document.getElementById(id);
+const {SUBQ, BASE, SAMPLES, judge, explain, man, makeLogEntry, correction, summarize, toCSV} = window.FireJudge;
+let current = null; // 今の入力と判定（記録ボタン用）
+const HINT = 'メール・手紙の本文に貼り付けて使えます。挨拶と署名は書き足してください。';
+
+const FIELDS = ['pStart','pEnd','tBuilding','tContents','cWind','cFlood','cWater','cImpact','cRiot','cTheft','cBreak',
+  'sumIns','deduct','windMode','accDate','claimDate','object','cause','exIntent','exWear','exWar','loss'];
+
+let subState = {};
+
+function renderSubQ(){
+  const c = $('cause').value, box = $('subQ');
+  box.innerHTML = '';
+  (SUBQ[c]||[]).forEach(q=>{
+    const d = document.createElement('div'); d.className='q';
+    if(q.type==='yn'){
+      const v = subState[q.id] ?? '';
+      d.innerHTML = `<p>${q.text}</p><div class="yn">
+        <label><input type="radio" name="${q.id}" id="${q.id}_y" value="y" ${v==='y'?'checked':''}>はい</label>
+        <label><input type="radio" name="${q.id}" id="${q.id}_n" value="n" ${v==='n'?'checked':''}>いいえ</label>
+        <label><input type="radio" name="${q.id}" id="${q.id}_u" value="" ${v===''?'checked':''}>不明</label></div>`;
+    }else{
+      const v = subState[q.id] ?? '';
+      d.innerHTML = `<label class="f" style="color:var(--ink)">${q.text}<select id="${q.id}">
+        <option value="">不明・未確認</option>${q.opts.map(o=>`<option value="${o[0]}" ${v===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label>`;
+    }
+    box.appendChild(d);
+  });
+}
+
+function readSub(){
+  (SUBQ[$('cause').value]||[]).forEach(q=>{
+    if(q.type==='yn'){ const r = document.querySelector(`input[name="${q.id}"]:checked`); subState[q.id] = r? r.value : ''; }
+    else subState[q.id] = $(q.id).value;
+  });
+}
+
+function readInput(){
+  const inp = {};
+  FIELDS.forEach(k=>{ const el=$(k); inp[k] = el.type==='checkbox' ? el.checked : el.value; });
+  return inp;
+}
+
+const LABEL = {ok:'有責',ng:'無責',warn:'要確認',na:'—'};
+const PILL = {ok:'適合',ng:'不適合',warn:'要確認',na:'対象外'};
+let lastVerdict = null;
+
+function update(){
+  readSub();
+  const inp = readInput();
+  const r = judge(inp, subState);
+  const st = $('stamp');
+  st.textContent = LABEL[r.verdict]; st.className = 'stamp ' + r.verdict;
+  if(lastVerdict && lastVerdict!==r.verdict){ void st.offsetWidth; st.classList.add('pop'); }
+  lastVerdict = r.verdict;
+  const firstNg = r.checks.find(x=>x.s==='ng');
+  $('vText').textContent = r.verdict==='ok' ? '保険金の支払対象です'
+    : r.verdict==='ng' ? `「${firstNg.t}」で支払対象外になります`
+    : '追加の確認が必要です';
+  const showPay = r.verdict!=='ng' && r.pay!=null;
+  $('pay').hidden = !showPay;
+  if(showPay){ $('payV').textContent = man(r.pay); $('payCalc').textContent = r.calc + (r.verdict==='warn'?'（確認事項が解決した場合）':''); }
+  $('trace').innerHTML = r.checks.map(x=>`<li><span class="pill ${x.s}">${PILL[x.s]}</span><span class="t">${x.t}</span><span class="d">${x.d}</span></li>`).join('');
+
+  // お客様向けの説明文
+  const ex = explain(inp, subState, r);
+  $('explainText').value = ex.text;
+  $('explainText').placeholder = ex.missing ? '入力が不足しています。事故発生日・請求日・保険期間・損害額を入力すると、説明文を作成します。' : '';
+  $('copyBtn').disabled = ex.missing;
+  $('recordBtn').disabled = ex.missing;
+  current = ex.missing ? null : {inp, r};
+  const h = $('copyHint'); h.textContent = HINT; h.classList.remove('done');
+}
+
+// 説明文のコピー（できない環境では全選択して手でコピーしてもらう）
+$('copyBtn').addEventListener('click', ()=>{
+  const ta = $('explainText'), h = $('copyHint');
+  const done = ()=>{ h.textContent = 'コピーしました。メールや手紙の本文に貼り付けてください。'; h.classList.add('done'); };
+  const fallback = ()=>{ ta.focus(); ta.select(); h.classList.remove('done');
+    h.textContent = '自動でコピーできませんでした。文を選択したので、Ctrl＋C（Mac は ⌘＋C）でコピーしてください。'; };
+  try{
+    navigator.clipboard.writeText(ta.value).then(done, fallback);
+  }catch(e){ fallback(); }
+});
+
+// 事例の読み込み（請求日は今日）
+const iso = d=>d.toISOString().slice(0,10);
+function load(sm){
+  const v = Object.assign({}, BASE, {claimDate:iso(new Date())}, sm.v);
+  for(const [k,val] of Object.entries(v)){ const el=$(k); if(!el) continue; if(el.type==='checkbox') el.checked=val; else el.value=val; }
+  subState = Object.assign({}, sm.s);
+  renderSubQ(); update();
+}
+SAMPLES.forEach(sm=>{ const b=document.createElement('button'); b.type='button'; b.className='chip'; b.textContent=sm.name; b.onclick=()=>load(sm); $('samples').appendChild(b); });
+
+$('f').addEventListener('change', e=>{ if(e.target.id==='cause') renderSubQ(); update(); });
+$('f').addEventListener('input', e=>{ if(e.target.id!=='cause') update(); });
+$('f').addEventListener('submit', e=>e.preventDefault());
+
+// ---- 利用ログ（ブラウザ内に保存。使えない環境でも画面は動く） ----
+const LOG_KEY = 'fireJudgeLog.v1';
+let logs = [];
+let storageOk = true;
+function loadLogs(){
+  try{ const s = localStorage.getItem(LOG_KEY); logs = s ? JSON.parse(s) : []; if(!Array.isArray(logs)) logs = []; }
+  catch(e){ logs = []; storageOk = false; }
+}
+function saveLogs(){
+  try{ localStorage.setItem(LOG_KEY, JSON.stringify(logs)); storageOk = true; }
+  catch(e){ storageOk = false; }
+}
+function flash(msg){
+  const m = $('logMsg'); m.textContent = msg;
+  clearTimeout(flash.t); flash.t = setTimeout(()=>{ m.textContent=''; }, 4000);
+}
+const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+
+function renderLogs(){
+  const s = summarize(logs);
+  $('logSum').innerHTML = `<span>記録 <b>${s.total}</b> 件</span><span>最終判断を入力済み <b>${s.withFinal}</b> 件</span><span class="corr">案内の訂正 <b>${s.corrections}</b> 件</span>`;
+  $('csvBtn').disabled = logs.length===0;
+  if(!logs.length){
+    $('logBody').innerHTML = `<p class="log-empty">まだ記録はありません。判定シートで見込みを出し、お客様に案内したら「この判定を記録」を押してください。${storageOk?'':'（このブラウザでは記録を保存できません。ページを閉じると消えます）'}</p>`;
+    return;
+  }
+  const rows = logs.slice().reverse().map(e=>{
+    const c = correction(e);
+    const opt = v => `<option value="${v}" ${e.final===v?'selected':''}>${v||'未入力'}</option>`;
+    return `<tr data-id="${esc(e.id)}">
+      <td>${esc(e.recordedAt)}</td><td>${esc(e.accDate)}</td><td>${esc(e.cause)}</td><td>${esc(e.object)}</td>
+      <td>${esc(e.verdict)}</td><td class="num">${e.pay==null?'—':esc(man(e.pay))}</td>
+      <td><select class="final" aria-label="保険会社の最終判断">${opt('')}${opt('有責')}${opt('無責')}</select></td>
+      <td class="${c==='あり'?'corr-yes':''}">${c==='未入力'?'—':c}</td>
+      <td><button type="button" class="del">削除</button></td></tr>`;
+  }).join('');
+  $('logBody').innerHTML = `<div class="table-wrap"><table class="logt"><thead><tr>
+    <th>記録日時</th><th>事故発生日</th><th>事故の原因</th><th>損害</th><th>窓口の見込み</th><th>支払見込額</th><th>保険会社の最終判断</th><th>案内の訂正</th><th></th>
+    </tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+$('recordBtn').addEventListener('click', ()=>{
+  if(!current) return;
+  const e = makeLogEntry(current.inp, current.r);
+  logs.push(e); saveLogs(); renderLogs();
+  flash(`記録しました（${e.accDate} ${e.cause}・見込み ${e.verdict}）。`+(storageOk?'':' このブラウザでは保存できないため、ページを閉じると消えます。'));
+});
+
+$('logBody').addEventListener('change', ev=>{
+  if(!ev.target.classList.contains('final')) return;
+  const id = ev.target.closest('tr').dataset.id, e = logs.find(x=>x.id===id);
+  if(!e) return;
+  e.final = ev.target.value; saveLogs(); renderLogs();
+});
+
+// 削除は2段階（1回目で「本当に削除」に変わり、もう一度押すと削除。ほかを押すと元に戻る）
+$('logBody').addEventListener('click', ev=>{
+  const b = ev.target.closest('.del');
+  document.querySelectorAll('.logt .del.really').forEach(x=>{ if(x!==b){ x.classList.remove('really'); x.textContent='削除'; } });
+  if(!b) return;
+  if(!b.classList.contains('really')){ b.classList.add('really'); b.textContent='本当に削除'; return; }
+  const id = b.closest('tr').dataset.id;
+  logs = logs.filter(x=>x.id!==id); saveLogs(); renderLogs(); flash('記録を1件削除しました。');
+});
+
+$('csvBtn').addEventListener('click', ()=>{
+  if(!logs.length) return;
+  const blob = new Blob([toCSV(logs)], {type:'text/csv;charset=utf-8'});
+  const d = new Date(), name = `利用ログ_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.csv`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+  flash(`${name} を書き出しました。`);
+});
+
+loadLogs(); renderLogs();
+load(SAMPLES[0]);
+</script>
