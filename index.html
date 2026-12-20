@@ -2,7 +2,7 @@
 <html lang="ja">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>火災保険 有責無責判定</title>
+<title>有責無責判定 住まいの保険版</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
@@ -36,6 +36,9 @@ body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-siz
 header{display:grid;gap:6px}
 h1{font-family:var(--f-display);font-weight:800;font-size:clamp(1.6rem,3.2vw,2.2rem);line-height:1.3;margin:0;text-wrap:balance;letter-spacing:.04em}
 .lede{color:var(--muted);margin:0;max-width:62ch}
+.h1-sub{display:block;font-size:.55em;font-weight:600;color:var(--muted);letter-spacing:.02em}
+.disclaimer{margin:0;font-size:.88rem;line-height:1.6;border:1px solid var(--rule);border-left:4px solid var(--ink);background:var(--sheet);padding:8px 12px;border-radius:4px;max-width:72ch}
+.wip{margin:0;font-size:.85rem;line-height:1.6;color:var(--warn);background:var(--warn-soft);padding:6px 12px;border-radius:4px;max-width:72ch}
 .samples{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .samples span{font-size:.8rem;color:var(--muted);letter-spacing:.08em}
 .chip{font:inherit;font-size:.85rem;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer}
@@ -125,8 +128,10 @@ table.logt{border-collapse:collapse;width:100%;font-size:.85rem;min-width:720px}
 
 <div class="wrap">
   <header>
-    <h1>火災保険 有責・無責 判定シート</h1>
-    <p class="lede">契約内容と事故の状況を入力すると、一般的な住宅向け火災保険の約款に沿って、保険金支払いの対象（有責）か対象外（無責）かを判定します。</p>
+    <h1>火災保険 有責・無責 判定シート<span class="h1-sub">（東京海上 住まいの保険 版）</span></h1>
+    <p class="lede">保険証券を見ながら契約内容と事故の状況を入力すると、その契約の約款の版に沿って、保険金支払いの対象（有責）か対象外（無責）かの見込みを示します。</p>
+    <p class="disclaimer" id="disclaimer"><strong>東京海上日動の公式ツールではありません。</strong>公開されている約款をもとにした学習・業務補助のためのツールで、最終判断は保険会社が行います。</p>
+    <p class="wip" id="wipNotice">判定ルールは準備中です。今は一般的な住宅火災保険の約款で判定しています（東京海上の約款の条文に沿った判定は今後入れます）。</p>
     <div class="samples" id="samples"><span>事例を読み込む</span></div>
   </header>
 
@@ -241,7 +246,7 @@ table.logt{border-collapse:collapse;width:100%;font-size:.85rem;min-width:720px}
         <textarea id="explainText" aria-labelledby="explainTitle"></textarea>
         <p class="hint" id="copyHint">メール・手紙の本文に貼り付けて使えます。挨拶と署名は書き足してください。</p>
       </section>
-      <p class="note">一般的な住宅火災保険・住宅総合保険の約款を基にした目安です。実際の支払可否と金額は、ご契約の保険証券・約款と保険会社の損害調査によって決まります。臨時費用保険金・残存物取片づけ費用などの費用保険金は計算に含みません。</p>
+      <p class="note">東京海上日動の公式ツールではありません。最終判断は保険会社が行います。判定ルールは準備中で、今は一般的な住宅火災保険の約款を基にした目安です。実際の支払可否と金額は、ご契約の保険証券・約款と保険会社の損害調査によって決まります。臨時費用保険金・残存物取片づけ費用などの費用保険金は計算に含みません。</p>
     </aside>
   </div>
 
