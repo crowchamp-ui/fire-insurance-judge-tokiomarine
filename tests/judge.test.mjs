@@ -175,7 +175,7 @@ function logOf(name, final = '', o = {}, so = {}) {
 
 test('記録1行: 決めた項目だけが入り、個人情報の欄がない', () => {
   const e = logOf('台風で屋根と家具が被害');
-  assert.deepEqual(Object.keys(e).sort(), ['accDate', 'cause', 'final', 'id', 'object', 'pay', 'recordedAt', 'verdict'].sort());
+  assert.deepEqual(Object.keys(e).sort(), ['accDate', 'cause', 'final', 'id', 'object', 'pay', 'recordedAt', 'verdict', 'version'].sort());
   assert.equal(e.recordedAt, '2026-12-20 14:30');
   assert.equal(e.object, '建物・家財');
   assert.equal(e.verdict, '有責');
@@ -219,4 +219,34 @@ test('版の違い: テレビは、ほかの版の結論（無責／有責）を
 test('版の違い: 版で結論が変わらない事故では、ほかの版の結論を添えない', () => {
   assert.equal(runSample('スマホを落とした').alternatives.length, 0);
   assert.equal(runSample('火事で全焼').alternatives.length, 0);
+});
+
+// ---- 説明文の根拠と利用ログの版（wbs 4） ----
+
+test('説明文: 不適合の理由に約款の条文名を添える', () => {
+  const ex = explainSample('すき間からの雨の吹き込み');
+  assert.match(ex.text, /（ご契約の約款：住まい条項 第5条③）/);
+  assert.doesNotMatch(ex.text, /p\.\d+/);
+});
+
+test('説明文: 実務上の扱いには条文名を付けない', () => {
+  const ex = explainSample('自分の車で車庫に衝突');
+  assert.match(ex.text, /運転する車両/);
+  assert.doesNotMatch(ex.text, /ご契約の約款：/);
+});
+
+test('説明文: 有責では補償区分の条文名と、建物は修理後のお支払いを入れる', () => {
+  const ex = explainSample('台風で屋根と家具が被害');
+  assert.match(ex.text, /（ご契約の約款：住まい条項 第1条\(1\)）/);
+  assert.match(ex.text, /修理・再築（復旧）を行っていただいた後のお支払い/);
+  const ex2 = explainSample('空き巣に現金を盗まれた');   // 家財だけ
+  assert.doesNotMatch(ex2.text, /修理・再築/);
+});
+
+test('利用ログ: 約款の版を記録し、CSV に「約款の版」の列が入る', () => {
+  const e = logOf('テレビを倒した（2025年9月始期）');
+  assert.equal(e.version, '2024-10');
+  const lines = toCSV([e]).slice(1).trimEnd().split('\r\n');
+  assert.equal(lines[0].split(',')[1], '約款の版');
+  assert.equal(lines[1].split(',')[1], '2024年10月版');
 });

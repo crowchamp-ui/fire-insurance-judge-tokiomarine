@@ -127,7 +127,7 @@ textarea#explainText:focus-visible{outline:2px solid var(--accent);outline-offse
 .log-sum b{font-family:var(--f-mono);font-size:1.15rem;font-variant-numeric:tabular-nums}
 .log-sum .corr b{color:var(--ng)}
 .table-wrap{overflow-x:auto;border:1px solid var(--rule);border-radius:4px}
-table.logt{border-collapse:collapse;width:100%;font-size:.85rem;min-width:720px}
+table.logt{border-collapse:collapse;width:100%;font-size:.85rem;min-width:800px}
 .logt th,.logt td{padding:7px 10px;border-bottom:1px solid var(--rule);text-align:left;white-space:nowrap;vertical-align:middle}
 .logt th{font-weight:500;color:var(--muted);font-size:.78rem;letter-spacing:.06em;background:var(--field)}
 .logt td.num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
@@ -294,7 +294,7 @@ table.logt{border-collapse:collapse;width:100%;font-size:.85rem;min-width:720px}
 <script>
 // 画面の入力を集めて FireJudge.judge に渡し、結果を表示する
 const $ = id => document.getElementById(id);
-const {subQuestions, BASE, SAMPLES, judge, explain, basisText, man, makeLogEntry, correction, summarize, toCSV} = window.FireJudge;
+const {subQuestions, BASE, SAMPLES, judge, explain, basisText, man, makeLogEntry, correction, summarize, toCSV, versionLabel} = window.FireJudge;
 let current = null; // 今の入力と判定（記録ボタン用）
 const HINT = 'メール・手紙の本文に貼り付けて使えます。挨拶と署名は書き足してください。';
 
@@ -437,14 +437,14 @@ function renderLogs(){
     const c = correction(e);
     const opt = v => `<option value="${v}" ${e.final===v?'selected':''}>${v||'未入力'}</option>`;
     return `<tr data-id="${esc(e.id)}">
-      <td>${esc(e.recordedAt)}</td><td>${esc(e.accDate)}</td><td>${esc(e.cause)}</td><td>${esc(e.object)}</td>
+      <td>${esc(e.recordedAt)}</td><td>${esc(versionLabel(e.version))}</td><td>${esc(e.accDate)}</td><td>${esc(e.cause)}</td><td>${esc(e.object)}</td>
       <td>${esc(e.verdict)}</td><td class="num">${e.pay==null?'—':esc(man(e.pay))}</td>
       <td><select class="final" aria-label="保険会社の最終判断">${opt('')}${opt('有責')}${opt('無責')}</select></td>
       <td class="${c==='あり'?'corr-yes':''}">${c==='未入力'?'—':c}</td>
       <td><button type="button" class="del">削除</button></td></tr>`;
   }).join('');
   $('logBody').innerHTML = `<div class="table-wrap"><table class="logt"><thead><tr>
-    <th>記録日時</th><th>事故発生日</th><th>事故の原因</th><th>損害</th><th>窓口の見込み</th><th>支払見込額</th><th>保険会社の最終判断</th><th>案内の訂正</th><th></th>
+    <th>記録日時</th><th>約款の版</th><th>事故発生日</th><th>事故の原因</th><th>損害</th><th>窓口の見込み</th><th>支払見込額</th><th>保険会社の最終判断</th><th>案内の訂正</th><th></th>
     </tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 

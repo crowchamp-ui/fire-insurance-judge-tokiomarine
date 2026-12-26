@@ -74,6 +74,7 @@
       object: OBJ_NAME[input.object] || '',
       verdict: VERDICT_JA[r.verdict],
       pay: r.verdict!=='ng' && r.pay!=null ? r.pay : null,
+      version: r.version ? r.version.id : '',
       final: ''
     };
   }
@@ -94,14 +95,16 @@
   }
 
   // Excel で文字化けしない CSV（BOM 付き UTF-8、CRLF 改行）
-  const LOG_COLUMNS = ['記録日時','事故発生日','事故の原因','損害を受けたもの','窓口の見込み','支払見込額（万円）','保険会社の最終判断','案内の訂正'];
+  const LOG_COLUMNS = ['記録日時','約款の版','事故発生日','事故の原因','損害を受けたもの','窓口の見込み','支払見込額（万円）','保険会社の最終判断','案内の訂正'];
+  // 約款の版の id（'2026-10' など）を表示用にする。古い記録（版なし）は空
+  const versionLabel = id => id ? id.replace(/^(\d{4})-(\d{2})$/, (m, y, mo) => `${y}年${+mo}月版`) : '';
   function toCSV(entries) {
     const q = v => { const s = v==null ? '' : String(v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; };
-    const rows = entries.map(e => [e.recordedAt, e.accDate, e.cause, e.object, e.verdict, e.pay==null?'':e.pay, e.final||'未入力', correction(e)]);
+    const rows = entries.map(e => [e.recordedAt, versionLabel(e.version), e.accDate, e.cause, e.object, e.verdict, e.pay==null?'':e.pay, e.final||'未入力', correction(e)]);
     return '\uFEFF' + [LOG_COLUMNS, ...rows].map(r => r.map(q).join(',')).join('\r\n') + '\r\n';
   }
 
-  const data = {CAUSES, SUBQ, subQuestions, OBJ_NAME, BASE, SAMPLES, num, man, date, jpDate, makeLogEntry, correction, summarize, toCSV, LOG_COLUMNS};
+  const data = {CAUSES, SUBQ, subQuestions, OBJ_NAME, BASE, SAMPLES, num, man, date, jpDate, makeLogEntry, correction, summarize, toCSV, LOG_COLUMNS, versionLabel};
   if (typeof module !== 'undefined' && module.exports) module.exports = data;
   (root.FJ = root.FJ || {}).data = data;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -82,14 +82,20 @@
 
     const p1 = `${data.jpDate(input.accDate)}に発生した${cause.name}による${objName}の損害について、ご契約内容をもとに確認いたしました。`;
     let p2, p3, p4 = 'なお、最終的なお支払いの可否は、保険会社による損害調査の結果をもって決定いたします。';
-    const list = s => [...new Set(r.checks.filter(x => x.s === s && x.c).map(x => '・' + (r.parts.length > 1 && x.obj && !x.common ? `${OBJ[x.obj]}：` : '') + x.c))].join('\n');
+    // 不適合の理由には、約款の根拠の条文名を添える（確認が必要な点には添えない）
+    const cite = x => x.s === 'ng' && x.basis && x.basis.type === '約款' ? `（ご契約の約款：${x.basis.ref}）` : '';
+    const list = s => [...new Set(r.checks.filter(x => x.s === s && x.c).map(x => '・' + (r.parts.length > 1 && x.obj && !x.common ? `${OBJ[x.obj]}：` : '') + x.c + cite(x)))].join('\n');
+    const coverageRef = (r.checks.find(x => x.stage === 'coverage' && x.s === 'ok') || {}).basis;
+    const building = r.parts.find(p => p.obj === 'building');
 
     if (r.verdict === 'ok') {
       p2 = '現時点では、保険金のお支払い対象となる見込みです。';
-      p3 = `ご契約の「${kindName}」の補償の対象となる事故と考えられます。`;
+      p3 = `ご契約の「${kindName}」の補償の対象となる事故と考えられます` + (coverageRef && coverageRef.type === '約款' ? `（ご契約の約款：${coverageRef.ref}）。` : '。');
       const ng = list('ng');
       if (ng) p3 += '\nただし、次の点はお支払いの対象外となる見込みです。\n' + ng;
       p4 += 'お支払い額につきましても、損害調査の結果により決まります。';
+      // 建物の損害は、建物の復旧に関する特約（建物の契約に自動セット）により修理後のお支払い
+      if (building && building.verdict !== 'ng') p4 += '\nまた、建物の損害につきましては、修理・再築（復旧）を行っていただいた後のお支払いとなります（損害が生じた日の翌日から3年以内）。';
     } else if (r.verdict === 'ng') {
       p2 = '誠に恐れ入りますが、現時点では、保険金のお支払い対象とならない見込みです。';
       p3 = '理由は次のとおりです。\n' + list('ng');
