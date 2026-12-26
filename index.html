@@ -93,6 +93,7 @@ ol.trace{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .version-note{margin:0;font-size:.82rem;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:4px;padding:6px 10px}
 .version-sub{margin:0;font-size:.78rem;line-height:1.6;color:var(--warn);background:var(--warn-soft);border-radius:4px;padding:6px 10px}
 .alt-note{margin:0;font-size:.82rem;line-height:1.6;font-weight:700;color:var(--accent);border:1px dashed var(--accent);border-radius:4px;padding:6px 10px}
+.field-help{font-size:.75rem;color:var(--muted);line-height:1.5}
 .legend-note{font-family:var(--f-body);font-size:.75rem;font-weight:500;color:var(--muted)}
 .cov-wrap{max-width:420px}
 table.covt{border-collapse:collapse;width:100%;font-size:.88rem}
@@ -222,7 +223,8 @@ table.logt{border-collapse:collapse;width:100%;font-size:.85rem;min-width:800px}
         <div id="subQ"></div>
         <div class="row">
           <label class="f">故意・重大な過失・法令違反（契約者・被保険者・同居の親族など）
-            <select id="intent"><option value="n">ない</option><option value="y">ある</option></select>
+            <select id="intent"><option value="n">ない（うっかりした過失は「ない」）</option><option value="y">ある</option></select>
+            <span class="field-help">過失で損壊させた場合も、故意・重大な過失・法令違反でなければ有責です</span>
           </label>
           <label class="f">損害は、劣化・さび・虫食い等が生じた部分そのものか
             <select id="wearPart"><option value="n">いいえ</option><option value="y">はい</option></select>

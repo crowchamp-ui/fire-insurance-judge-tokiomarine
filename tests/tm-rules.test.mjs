@@ -46,10 +46,12 @@ test('家財の破損等不担保特約あり: 無責', () => {
   assert.equal(check(r, 'breakage').basis.ref, '家財の破損等不担保特約');
 });
 
-test('自分の車の衝突: 無責、根拠は実務上の扱い', () => {
-  const r = run('building', {object:'building', cause:'vehicle', lossB:50}, {qOwnCar:'y'});
-  assert.equal(r.verdict, 'ng');
-  assert.equal(check(r, 'criteria').basis.type, '実務');
+test('自分の車の衝突: 故意でなければ有責', () => {
+  const r = run('building', {object:'building', cause:'vehicle', lossB:50}, {});
+  assert.equal(r.verdict, 'ok');
+  assert.equal(r.pay, 45);
+  const r2 = run('building', {object:'building', cause:'vehicle', lossB:50, intent:'y'}, {});
+  assert.equal(r2.verdict, 'ng');
 });
 
 test('外側の破損なしの吹き込み: 住まい条項 第5条③で無責', () => {

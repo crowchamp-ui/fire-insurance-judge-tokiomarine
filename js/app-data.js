@@ -23,7 +23,7 @@
     theft:[{id:'qPolice',type:'yn',text:'警察へ被害届を提出していますか？'},
            {id:'qStolen',type:'sel',objs:C,text:'盗まれた家財',opts:[['other','現金・預貯金証書以外の家財'],['cash','現金・小切手・電子マネー・乗車券等（通貨等）'],['deposit','預貯金証書・キャッシュカード']]}],
     water:[{id:'qWaterSelf',type:'yn',text:'損害は給排水設備そのもの（配管・給湯器など）だけですか？'}],
-    vehicle:[{id:'qOwnCar',type:'yn',text:'ぶつかったのは契約者・被保険者自身が運転する車両ですか？'}],
+    vehicle:[],
     impact:[],
     riot:[{id:'qOwnStrike',type:'yn',text:'被保険者側の労働争議に伴う暴力・破壊行為ですか？'}],
     breakage:[{id:'qCosmetic',type:'yn',text:'機能に支障のない外観上の損傷（すり傷・へこみ・塗装のはがれ等）だけですか？'},
@@ -51,7 +51,7 @@
     {name:'テレビを倒した（2025年9月始期）', v:{pStart:'2025-09-01', pEnd:'2030-09-01', accDate:'2026-11-10', object:'contents', cause:'breakage', lossC:12}, s:{qCosmetic:'n', qItem:'tv', qLost:'n'}},
     {name:'テレビを倒した（2025年10月始期）', v:{pStart:'2025-10-01', pEnd:'2030-10-01', accDate:'2026-11-10', object:'contents', cause:'breakage', lossC:12}, s:{qCosmetic:'n', qItem:'tv', qLost:'n'}},
     {name:'スマホを落とした', v:{accDate:'2026-11-10', object:'contents', cause:'breakage', lossC:10}, s:{qCosmetic:'n', qItem:'mobile', qLost:'n'}},
-    {name:'自分の車で車庫に衝突', v:{accDate:'2026-11-10', object:'building', cause:'vehicle', lossB:50}, s:{qOwnCar:'y'}},
+    {name:'自分の車で車庫に衝突（過失）', v:{accDate:'2026-11-10', object:'building', cause:'vehicle', lossB:50}, s:{}},
     {name:'火事で全焼', v:{accDate:'2026-11-10', object:'building', cause:'fire', lossB:1900}, s:{qQuakeFire:'n'}},
     {name:'空き巣に現金を盗まれた', v:{accDate:'2026-11-10', object:'contents', cause:'theft', lossC:50}, s:{qPolice:'y', qStolen:'cash'}}
   ];

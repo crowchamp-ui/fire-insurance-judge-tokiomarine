@@ -50,12 +50,22 @@ test('受入基準: 家財の破損等不担保特約あり → 無責', () => {
   assert.equal(findCheck(r, k => k.s === 'ng').basis.ref, '家財の破損等不担保特約');
 });
 
-test('受入基準: 自分の車の衝突 → 無責、根拠は実務上の扱い', () => {
-  const r = runSample('自分の車で車庫に衝突');
+test('受入基準: 自分の車の衝突（過失）→ 有責（過失で損壊させても、故意でなければ補償）', () => {
+  const r = runSample('自分の車で車庫に衝突（過失）');
+  assert.equal(r.verdict, 'ok');
+  assert.equal(r.pay, 45);
+  assert.equal(findCheck(r, k => k.stage === 'criteria').basis.ref, '住まい条項 第1条(3)⑥');
+});
+
+test('受入基準: 故意・重大な過失・法令違反 → 無責（住まい条項 第5条①）', () => {
+  const r = runSample('自分の車で車庫に衝突（過失）', { intent: 'y' });
   assert.equal(r.verdict, 'ng');
-  const k = findCheck(r, k => k.s === 'ng');
-  assert.equal(k.basis.type, '実務');
-  assert.match(basisText(k.basis, r.ruleset), /実務上の扱い/);
+  assert.equal(findCheck(r, k => k.s === 'ng').basis.ref, '住まい条項 第5条①');
+});
+
+test('過失の扱い: 故意等がなければ、「支払わない場合（共通）」に過失でも対象と示す', () => {
+  const r = runSample('火事で全焼');
+  assert.match(findCheck(r, k => k.stage === 'exclude').d, /うっかりした過失/);
 });
 
 test('受入基準: 外側の破損なしの吹き込み → 無責（住まい条項 第5条③）', () => {
@@ -229,9 +239,9 @@ test('説明文: 不適合の理由に約款の条文名を添える', () => {
   assert.doesNotMatch(ex.text, /p\.\d+/);
 });
 
-test('説明文: 実務上の扱いには条文名を付けない', () => {
-  const ex = explainSample('自分の車で車庫に衝突');
-  assert.match(ex.text, /運転する車両/);
+test('説明文: 確認が必要な点には条文名を付けない', () => {
+  const ex = explainSample('空き巣に現金を盗まれた', {}, { qPolice: '' });
+  assert.match(ex.text, /警察への被害届/);
   assert.doesNotMatch(ex.text, /ご契約の約款：/);
 });
 
