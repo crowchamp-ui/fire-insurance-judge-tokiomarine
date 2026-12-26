@@ -92,6 +92,7 @@ ol.trace{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .note{font-size:.78rem;color:var(--muted);margin:0;line-height:1.6}
 .version-note{margin:0;font-size:.82rem;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:4px;padding:6px 10px}
 .version-sub{margin:0;font-size:.78rem;line-height:1.6;color:var(--warn);background:var(--warn-soft);border-radius:4px;padding:6px 10px}
+.alt-note{margin:0;font-size:.82rem;line-height:1.6;font-weight:700;color:var(--accent);border:1px dashed var(--accent);border-radius:4px;padding:6px 10px}
 .legend-note{font-family:var(--f-body);font-size:.75rem;font-weight:500;color:var(--muted)}
 .cov-wrap{max-width:420px}
 table.covt{border-collapse:collapse;width:100%;font-size:.88rem}
@@ -248,6 +249,7 @@ table.logt{border-collapse:collapse;width:100%;font-size:.85rem;min-width:720px}
         </div>
         <div class="stamp" id="stamp"></div>
       </div>
+      <p class="alt-note" id="altNote" hidden></p>
       <div class="pay" id="pay">
         <span class="k">支払見込額</span>
         <span class="v" id="payV"></span>
@@ -287,6 +289,7 @@ table.logt{border-collapse:collapse;width:100%;font-size:.85rem;min-width:720px}
 <script src="js/versions.js"></script>
 <script src="js/rules/general.js"></script>
 <script src="js/rules/tm-2026-10.js"></script>
+<script src="js/rules/tm-2024-10.js"></script>
 <script src="js/judge.js"></script>
 <script>
 // 画面の入力を集めて FireJudge.judge に渡し、結果を表示する
@@ -355,6 +358,9 @@ function update(){
   st.textContent = LABEL[r.verdict]; st.className = 'stamp ' + r.verdict;
   if(lastVerdict && lastVerdict!==r.verdict){ void st.offsetWidth; st.classList.add('pop'); }
   lastVerdict = r.verdict;
+  const alt = $('altNote');
+  alt.hidden = !(r.alternatives && r.alternatives.length);
+  alt.textContent = alt.hidden ? '' : '版によって結論が変わります：' + r.alternatives.map(a => `${a.version.label}なら「${LABEL[a.verdict]}」`).join('、');
   const firstNg = r.checks.find(x=>x.s==='ng');
   $('vText').textContent = r.verdict==='ok' ? '保険金の支払対象です'
     : r.verdict==='ng' ? `「${firstNg.t}」で支払対象外になります`

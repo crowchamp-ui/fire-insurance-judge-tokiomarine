@@ -160,7 +160,7 @@ test('版の選択: 始期日の境目で正しい版を選ぶ', () => {
 });
 
 test('版の選択: 2024年10月版と2025年10月版には注記がある', () => {
-  assert.match(versions.selectVersion('2025-01-01').note, /準備中/);
+  assert.match(versions.selectVersion('2025-01-01').note, /1事故目/);
   assert.ok(versions.selectVersion('2026-01-01').note);
   assert.ok(!versions.selectVersion('2026-10-01').note);
 });
@@ -198,4 +198,25 @@ test('集計と CSV', () => {
   const lines = csv.slice(1).trimEnd().split('\r\n');
   assert.equal(lines[0], LOG_COLUMNS.join(','));
   assert.equal(lines.length, 4);
+});
+
+// ---- 2024年10月版（wbs 3） ----
+
+test('2024年10月版: 根拠の表示に「2024年10月版」とページが付く', () => {
+  const r = runSample('テレビを倒した（2025年9月始期）');
+  assert.equal(r.ruleset.id, 'tm-2024-10');
+  const k = findCheck(r, k => k.stage === 'breakage');
+  assert.match(basisText(k.basis, r.ruleset), /2024年10月版 p\.73/);
+});
+
+test('版の違い: テレビは、ほかの版の結論（無責／有責）を添える', () => {
+  const old = runSample('テレビを倒した（2025年9月始期）');
+  assert.ok(old.alternatives.some(a => a.version.id === '2026-10' && a.verdict === 'ng'));
+  const neu = runSample('テレビを倒した（2025年10月始期）');
+  assert.ok(neu.alternatives.some(a => a.version.id === '2024-10' && a.verdict === 'ok'));
+});
+
+test('版の違い: 版で結論が変わらない事故では、ほかの版の結論を添えない', () => {
+  assert.equal(runSample('スマホを落とした').alternatives.length, 0);
+  assert.equal(runSample('火事で全焼').alternatives.length, 0);
 });

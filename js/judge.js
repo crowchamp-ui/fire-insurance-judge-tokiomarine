@@ -9,7 +9,7 @@
   const engine = isNode ? require('./engine.js') : root.FJ.engine;
   const versions = isNode ? require('./versions.js') : root.FJ.versions;
   const RULESETS = isNode
-    ? {general: require('./rules/general.js'), 'tm-2026-10': require('./rules/tm-2026-10.js')}
+    ? {general: require('./rules/general.js'), 'tm-2026-10': require('./rules/tm-2026-10.js'), 'tm-2024-10': require('./rules/tm-2024-10.js')}
     : root.FJ.rules;
   const DEFAULT_RULES = 'tm-2026-10';
   const OBJ = {building: '建物', contents: '家財'};
@@ -19,6 +19,21 @@
   //   checks は画面表示用にまとめたもの（両方判定のときは共通の段階を1回だけにし、対象ごとに名前を付ける）
   function judge(input, sub) {
     const version = versions.selectVersion(input.pStart);
+    const r = judgeWith(input, sub, version);
+    // 版によって結論が変わる場合は、ほかの版での結論も添える（スタッフが版の違いに気づけるように）
+    r.alternatives = [];
+    if (version) {
+      for (const w of versions.VERSIONS) {
+        if (w.id === version.id) continue;
+        const a = judgeWith(input, sub, w);
+        if (a.verdict !== r.verdict) r.alternatives.push({version: w, verdict: a.verdict, pay: a.pay});
+      }
+    }
+    return r;
+  }
+
+  // 指定した版で判定する
+  function judgeWith(input, sub, version) {
     const ruleset = RULESETS[version ? version.rules : DEFAULT_RULES];
     const objs = input.object === 'both' ? ['building', 'contents'] : [input.object === 'contents' ? 'contents' : 'building'];
     const parts = objs.map(obj => Object.assign({obj}, engine.run(ruleset, input, sub, data, version, {obj})));
