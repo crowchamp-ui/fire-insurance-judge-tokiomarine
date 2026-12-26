@@ -5,7 +5,7 @@
 
 **代理店スタッフの能力を底上げする**ためのブラウザアプリです。「トータルアシスト住まいの保険」の事故について、保険始期日からその契約の約款の版を選び、**どの条文によって**有責・無責になるのかを示します。
 
-- 前身：[fire-insurance-judge](https://github.com/crowchamp-ui/fire-insurance-judge)（一般的な約款で判定する版）
+- 前身：[fire-insurance-judge](https://github.com/crowchamp-ui/fire-insurance-judge)（一般的な約款で判定する版。授業の最終成果物の本体で、この版はその発展版）
 - 仕様：[docs/spec.md](docs/spec.md)
 - 背景：[docs/課題仮説シート.md](docs/課題仮説シート.md)
 - 作る順番：[docs/wbs.md](docs/wbs.md)
